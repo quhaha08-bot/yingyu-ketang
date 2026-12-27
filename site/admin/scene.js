@@ -87,8 +87,15 @@ function wear(p,w){var c={},k;for(k in p)c[k]=p[k];
  else if(w==='helmet'){c.s='helm';c.hat='#ff9a2e'}else if(w==='crown'){c.s='crown';c.hat='#ffd84a'}else if(w==='glasses')c.g=1;else if(w==='raincoat'){c.t='#ffd23e';c.dress=1;c.s='helm';c.hat='#ffd23e'}else if(w==='uniform'){c.t='#ffffff';c.tie='#e8452f'}else if(w==='shorts'){c.t='#ffcf3c'}else if(w==='dress'){c.dress=1;c.t='#ff6f9c'}else if(w==='astro'){c.s='astro';c.t='#f4f6fa';c.b='#dfe5ee';c.stripe=1}else if(w==='chef'){c.s='chef';c.hat='#fff';c.t='#fff'}return c}
 function limb(x1,y1,x2,y2,w,f){var L=Math.hypot(x2-x1,y2-y1),a=Math.atan2(y2-y1,x2-x1)*180/Math.PI;return'<g transform="translate('+n(x1)+' '+n(y1)+') rotate('+n(a-90)+')">'+rect(-w/2,-w/2,w,L+w,f,w/2)+'</g>'}
 function shoe(x,y,s){return path('M'+n(x-9)+' '+n(y+4)+'Q'+n(x-10)+' '+n(y-9)+' '+n(x-1)+' '+n(y-9)+'Q'+n(x+s*3+8)+' '+n(y-8)+' '+n(x+s*3+12)+' '+n(y+4)+'Z','#e2503f')+rect(x-11,y+2,26,5,'#ffffff',2.5)}
+/* 高年级用动漫人物的图片（ui/c/，清单在 cast.js）。没有这个动作时退到最接近的，再没有就用下面画的 */
+var PM={n:'e',j:'u',m:'u',s:'d',k:'d'},FM={c:'s',i:'s',y:'h'};
+function key(id,face,pose,held){pose=PM[pose]||pose;if(held&&pose==='d')pose='h';if(pose==='z')face='t';return id+'_'+(FM[face]||face)+'_'+pose}
+function anime(id,face,pose,held){var C=window.CAST;if(!Scene.anime||!C)return null;var k=key(id,face,pose,held),q=k.split('_'),b=id.split('+')[0],c=C[k]||C[q[0]+'_h_'+q[2]]||C[q[0]+'_'+q[1]+'_d']||C[q[0]+'_h_d']||C[b+'_'+q[1]+'_'+q[2]]||C[b+'_h_'+q[2]]||C[b+'_h_d'];if(!c)return null;
+ var n_=c[0],o='<image x="'+c[1]+'" y="'+c[2]+'" width="'+c[3]+'" height="'+c[4]+'" xlink:href="ui/c/'+n_+'.webp"/>';
+ if(held){var z=66,x=c[5],y=c[6];if(q[2]==='c')o+=item(held,-z/2,y-z*.62,z);else if(q[2]==='e')o+=item(held,x-22,y-34,46);else if(q[2]==='p'||q[2]==='g')o+=item(held,x-z/2+10,y-z+8,z);else o+=item(held,x-z/2+4,y-z*.72,z)}
+ return{svg:o,h:c[7],w:112,a:1}}
 /* 返回以脚底为原点的人物，高约 180 */
-function person(id,face,pose,held){var q=id.split('+'),p=P[q[0]];if(q[1])p=wear(p,q[1]);var a=p.a,sk=p.k||S1,r=a?37:42,hip=a?-56:-36,sh=a?-108:-80,cy=sh-r*.86,A=POSE[pose]||POSE.d,o='',bw=a?25:23,lw=a?17:16;
+function person(id,face,pose,held){var an=anime(id,face,pose,held);if(an)return an;var q=id.split('+'),p=P[q[0]];if(q[1])p=wear(p,q[1]);var a=p.a,sk=p.k||S1,r=a?37:42,hip=a?-56:-36,sh=a?-108:-80,cy=sh-r*.86,A=POSE[pose]||POSE.d,o='',bw=a?25:23,lw=a?17:16;
  var sit=pose==='s',run=pose==='r'||pose==='k',jump=pose==='j';if(sit){hip+=22;sh+=22;cy+=22}
  o+=hairBack(p,r,cy);
  function leg(s){var x=s*11,c=p.dress?sk:p.b,x2=x,y2=-12,o='';if(sit)return limb(x,hip-4,x+s*17,hip+4,lw,c)+limb(x+s*17,hip+4,x+s*19,-12,lw,c)+shoe(x+s*19-2,-7,s);
@@ -286,21 +293,21 @@ function render(str,bgDefault){var toks=str.trim().split(/\s+/),bg=bgDefault||'p
  if(!B[bg]){Scene.missing['@'+bg]=1;bg='plain'}
  o+=B[bg]();
  var units=[];gr.forEach(function(x){if(x.n>5&&!x.who){units.push(rows(x));return}for(var i=0;i<x.n;i++){var u={x:x};
-  if(x.who){var p=person(x.base,x.face,x.pose,x.held);u.svg=p.svg;u.h=p.h;u.w=p.w+(x.pose==='g'||x.pose==='u'||x.pose==='j'||x.pose==='r'?22:0)+(x.held?26:0);if(x.pose==='z'){u.w=p.h+10;u.h=112}if(/!/.test(x.id)){u.k=1.25;u.w*=1.25;u.h*=1.25}if(/'/.test(x.id)){u.k=.6;u.w*=.6;u.h*=.6}}
+  if(x.who){var p=person(x.base,x.face,x.pose,x.held);u.svg=p.svg;u.h=p.h;u.w=p.w+(x.pose==='g'||x.pose==='u'||x.pose==='j'||x.pose==='r'?22:0)+(x.held?26:0);u.a=p.a;if(x.pose==='z'&&!p.a){u.w=p.h+10;u.h=112}if(/!/.test(x.id)){u.k=1.25;u.w*=1.25;u.h*=1.25}if(/'/.test(x.id)){u.k=.6;u.w*=.6;u.h*=.6}}
   else{var big=/!/.test(x.id)||/[\/>_]/.test(x.id)&&x.id.charAt(0)!=='#',sm=/'/.test(x.id);u.s=(big?170:sm?52:104)*(x.n>6?.5:x.n>3?.62:x.n>1?.8:1);u.w=u.s+8;u.h=u.s;if(x.id.charAt(0)==='#')u.w=Math.max(u.w,(tw(x.base)-1)*u.s*.27+u.s*.3)}
   units.push(u)}});
  var gap=10,tot=units.reduce(function(a,u){return a+u.w+gap},-gap),k=Math.min(1.5,(W-40)/Math.max(tot,1));
  var maxh=units.reduce(function(a,u){return Math.max(a,u.h+(u.x.say?58:0))},1);k=Math.min(k,318/maxh);
  if(sky.length&&units.some(function(u){return u.x.who}))k=Math.min(k,(sky.some(function(x){return/!/.test(x.id)})?212:248)/maxh);
- var cx=(W-tot*k)/2,base=338,late='';
- units.forEach(function(u){var x=cx+u.w*k/2,s;if(u.x.who){var kk=k*(u.k||1);
-   s=u.x.pose==='z'?'<g transform="translate('+n(cx+4)+' '+n(base-50*kk)+') scale('+n(kk*100)/100+') rotate(-90) translate(0 '+n(u.h?u.w/(u.k||1)-14:0)+')">'+u.svg+'</g>'+item('zzz',x+u.w*k*.1,base-120*k,40):'<g transform="translate('+n(x)+' '+(u.x.pose==='j'?base-24:base)+') scale('+n(kk*100)/100+')">'+(u.x.pose==='b'?'<g transform="rotate(18)">'+u.svg+'</g>':u.svg)+'</g>';
-   if(u.x.pose!=='z')o+=oval(x,base,n(50*kk),n(11*kk),'url(#shade)');
+ var cx=(W-tot*k)/2,base0=338,late='';
+ units.forEach(function(u){var base=u.a?H:base0;var x=cx+u.w*k/2,s;if(u.x.who){var kk=k*(u.k||1);
+   s=u.x.pose==='z'&&!u.a?'<g transform="translate('+n(cx+4)+' '+n(base-50*kk)+') scale('+n(kk*100)/100+') rotate(-90) translate(0 '+n(u.h?u.w/(u.k||1)-14:0)+')">'+u.svg+'</g>'+item('zzz',x+u.w*k*.1,base-120*k,40):'<g transform="translate('+n(x)+' '+(u.x.pose==='j'&&!u.a?base-24:base)+') scale('+n(kk*100)/100+')">'+(u.x.pose==='b'&&!u.a?'<g transform="rotate(18)">'+u.svg+'</g>':u.svg)+'</g>';
+   if(u.a&&u.x.pose==='z')late+=item('zzz',x+22*kk,base-u.h*kk-6,40*Math.min(1,kk));if(u.x.pose!=='z'&&!u.a)o+=oval(x,base,n(50*kk),n(11*kk),'url(#shade)');
    if(u.x.say)late+=bubble(x+34*kk,base-u.h*k+2,u.x.say)}
   else if(u.g)s='<g transform="translate('+n(cx)+' '+n(base-u.h*k)+') scale('+n(k*100)/100+')">'+u.g+'</g>';
   else{if(u.x.id.charAt(0)!=='#')o+=oval(x,base-1,n(u.s*k*.46),n(u.s*k*.075),'url(#shade)');s=item(u.x.id,x-u.s*k/2,base-u.s*k+u.s*k*.04,u.s*k)}
   o+=s;cx+=(u.w+gap)*k});
  var ns=sky.reduce(function(a,x){return a+x.n},0),si=0;sky.forEach(function(x){for(var i=0;i<x.n;i++){var s=(/!/.test(x.id)?120:/'/.test(x.id)?44:78)*(ns>5?.7:1);o+=item(x.id,W*(si+1)/(ns+1)-s/2,14+(si%2)*18,s);si++}});
  return{svg:'<svg class="scene" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+defs()+o+late+'</svg>',bg:bg}}
-return{render:render,item:function(name){var o=item(name,2,2,96);return'<svg class="pic" viewBox="0 0 100 100" aria-hidden="true">'+defs()+o+'</svg>'},img:'img/',people:P,draw:D,bgs:B,missing:{},used:{},parse:parse}
+return{render:render,key:key,anime:false,item:function(name){var o=item(name,2,2,96);return'<svg class="pic" viewBox="0 0 100 100" aria-hidden="true">'+defs()+o+'</svg>'},img:'img/',people:P,draw:D,bgs:B,missing:{},used:{},parse:parse}
 })();
