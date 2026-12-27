@@ -1,0 +1,23 @@
+# 在苹果官方的 iPhone 和 iPad 模拟器里试苹果版。只在 ios-test 分支上跑，不影响网站
+name: 苹果模拟器测试
+on:
+  push:
+    branches: [ios-test]
+permissions:
+  contents: read
+jobs:
+  sim:
+    runs-on: macos-26
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ["iPhone 17", "iPad (A16)"]
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 iostest/sim.py "${{ matrix.device }}"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: shots-${{ strategy.job-index }}
+          path: shots

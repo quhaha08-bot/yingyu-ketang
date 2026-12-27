@@ -1,0 +1,57 @@
+import json,subprocess,sys,time,urllib.request,base64,os,shutil,threading,http.server,functools
+DEV=sys.argv[1];os.makedirs('shots',exist_ok=True)
+# 测试副本：账号服务器留空，用 4 位密码
+shutil.copytree('site','t');ix=json.load(open('t/ios/index.json'));b=b'window.KT_SERVER={};';open('t/ios/packs/test.bin','wb').write(b)
+ix['packs'].append(['test.bin',len(b)]);ix['core'].append(len(ix['packs'])-1);ix['files']['config.js']=[len(ix['packs'])-1,0,len(b)];json.dump(ix,open('t/ios/index.json','w'))
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(s,*a):pass
+    def do_GET(s):
+        r=s.headers.get('Range')
+        if r and '/packs/' in s.path:
+            a,z=r[6:].split('-');d=open('t'+s.path,'rb').read();n=len(d);d=d[int(a):int(z)+1];s.send_response(206);s.send_header('Content-Range',f'bytes {a}-{z}/{n}');s.send_header('Content-Length',str(len(d)));s.end_headers();s.wfile.write(d)
+        else:super().do_GET()
+threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1',8123),functools.partial(H,directory='t')).serve_forever,daemon=True).start()
+sh=lambda *a:subprocess.run(a,capture_output=True,text=True)
+L=json.loads(sh('xcrun','simctl','list','devices','available','-j').stdout)['devices'];rt=sorted(k for k in L if 'iOS' in k and any(d['name']==DEV for d in L[k]))[-1];ud=[d for d in L[rt] if d['name']==DEV][0]['udid'];ver=rt.split('iOS-')[1].replace('-','.')
+print(DEV,ver,ud,flush=True);sh('xcrun','simctl','boot',ud);print(sh('xcrun','simctl','bootstatus',ud,'-b').stdout[-200:],flush=True)
+def cam(n):sh('xcrun','simctl','io',ud,'screenshot','--type=jpeg',f'shots/{n}.jpg')
+sh('xcrun','simctl','openurl',ud,'http://localhost:8123/ios/');time.sleep(25);cam('0-guide')
+sh('sudo','safaridriver','--enable');d=subprocess.Popen(['safaridriver','-p','4455']);time.sleep(3);B='http://localhost:4455'
+def rq(m,p,b=None,to=120):
+    r=urllib.request.Request(B+p,method=m,data=None if b is None else json.dumps(b).encode(),headers={'Content-Type':'application/json'})
+    try:return json.load(urllib.request.urlopen(r,timeout=to))['value']
+    except urllib.error.HTTPError as e:raise Exception(e.read().decode()[:500])
+bad=0
+def t(n,ok,m=''):
+    global bad;bad+=not ok;print('ok  ' if ok else 'FAIL',n,m,flush=True)
+s=None
+for k in range(3):
+    try:s='/session/'+rq('POST','/session',{'capabilities':{'alwaysMatch':{'browserName':'safari','platformName':'iOS','safari:useSimulator':True,'safari:deviceUDID':ud}}},300)['sessionId'];break
+    except Exception as e:print('session',e,flush=True);time.sleep(10)
+js=lambda x:rq('POST',s+'/execute/sync',{'script':x,'args':[]})
+ay=lambda x:rq('POST',s+'/execute/async',{'script':'var ok=arguments[0];(async function(){'+x+'})().then(ok,function(e){ok("ERR "+e)})','args':[]})
+def click(q):
+    e=rq('POST',s+'/element',{'using':'css selector','value':q});rq('POST',s+'/element/'+list(e.values())[0]+'/click',{})
+def until(x,n=40):
+    for _ in range(n*2):
+        if js('return !!('+x+')'):return True
+        time.sleep(.5)
+    return False
+rq('POST',s+'/timeouts',{'script':110000});rq('POST',s+'/url',{'url':'http://localhost:8123/ios/?web=1'})
+t('打开',until("document.querySelector('.pad')",60),js('return navigator.userAgent+" 声音设置:"+(navigator.audioSession&&navigator.audioSession.type)'));cam('1-pin')
+js("window.ER=[];addEventListener('error',function(e){ER.push(String(e.message))});window.PL=[];var o=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){var t=this;t.addEventListener('ended',function(){PL.push(Math.round(t.duration*100)/100)},{once:true});var p=o.call(t);if(p)p.catch(function(e){PL.push(e.name)});return p}")
+for k in range(8):click(f'.pad [data-k="{k%4+1}"]');time.sleep(.4)
+t('首页',until("document.querySelector('.home')"));time.sleep(2);cam('2-home')
+click('#d2');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(1);js('PL.length=0');click('#face');until('PL.filter(function(x){return x>.2}).length>=2',15);p=js('return PL');t('点卡片放出英文和中文',len([x for x in p if isinstance(x,(int,float)) and x>.2])>=2,p);cam('3-word')
+n=ay("for(var i=0;i<250;i++){var c=await caches.open('ktpacks'),x=await(await(await caches.open('ktstate')).match('now')).json(),n=(await c.keys()).length;if(n===x.packs.length)return n;await new Promise(r=>setTimeout(r,400))}return 'no '+n");t('全部下载好',isinstance(n,int),n)
+r=ay("""var A=new AudioContext();await A.resume();var a=CONTENT.books.flatMap(b=>b.units.flatMap(u=>u.words)).find(w=>w.en==='apple').a,b=await A.decodeAudioData(await(await fetch('audio/'+a+'.ogg')).arrayBuffer()),d=A.createMediaStreamDestination();
+ MediaDevices.prototype.getUserMedia=async function(){var s=A.createBufferSource();s.buffer=b;s.connect(d);s.start(A.currentTime+.7);return d.stream};
+ return await new Promise(function(r){Mic.warm(function(y){if(!y)return r('引擎没起来');var t=performance.now();Mic.listen({words:['apple'],max:7000},function(x){r(JSON.stringify({heard:x.heard,match:x.match,text:x.text,error:x.error,ms:Math.round(performance.now()-t),ac:A.state}))})})})""");t('识别 apple（用录音当麦克风）','"match":true' in str(r),r)
+js('appBack();appBack();appBack()');time.sleep(1);click('#d3');time.sleep(1);click('.songs button');time.sleep(1);click('#sg');time.sleep(4);cam('4-song');t('儿歌在放',js("return document.querySelector('.ka i.y')!==null"));js('appBack();appBack()');time.sleep(1)
+click('#d5');time.sleep(5);cam('5-play');t('小游戏打开',js("var w=document.querySelector('.gf').contentWindow;return !!w.scene||w.eval('scene.id')==='hub'"));
+q=js("var w=document.querySelector('.gf').contentWindow;return w.eval('AC&&AC.state')+' '+w.eval('Math.round(1/dtA*1)||0')") if False else js("return document.querySelector('.gf').contentWindow.eval('String(AC&&AC.state)')");print('小游戏声音状态',q)
+js('document.querySelector(".gf").contentWindow.eval(\'start("momo")\')');time.sleep(3);cam('6-momo')
+js("appBack();appBack()");time.sleep(1);js('for(var i=0;i<5;i++)if(!document.querySelector(".home"))appBack()');time.sleep(2);js('if(!document.querySelector(".home"))appBack()');time.sleep(1)
+click('#d6');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(2);cam('7-hw')
+rq('POST',s+'/orientation',{'orientation':'LANDSCAPE'}) if False else None
+t('没有报错',not js('return ER'),js('return ER'));rq('DELETE',s);d.terminate();print('有问题' if bad else '全部通过',bad);sys.exit(bad>0)
