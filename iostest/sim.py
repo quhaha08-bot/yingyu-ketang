@@ -35,8 +35,10 @@ ay=lambda x:rq('POST',s+'/execute/async',{'script':'var ok=arguments[0];(async f
 def click(q):
     if not until('document.querySelector('+json.dumps(q)+')',8):print('找不到',q,flush=True);cam('x')
     e=rq('POST',s+'/element',{'using':'css selector','value':q})
-    if MODE==0:rq('POST',s+'/element/'+list(e.values())[0]+'/click',{})
-    else:rq('POST',s+'/actions',{'actions':[{'type':'pointer','id':'f','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':0,'x':0,'y':0,'origin':e},{'type':'pointerDown','button':0},{'type':'pause','duration':60},{'type':'pointerUp','button':0},{'type':'pause','duration':60}]}]})
+    if MODE==0:return rq('POST',s+'/element/'+list(e.values())[0]+'/click',{})
+    rq('POST',s+'/actions',{'actions':[{'type':'pointer','id':'f','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':0,'x':0,'y':0,'origin':e},{'type':'pointerDown','button':0},{'type':'pause','duration':60},{'type':'pointerUp','button':0},{'type':'pause','duration':60}]}]})
+    # 模拟器只给触摸、不给点击：先真的触摸一下（用来打开声音），再由页面补一次点击
+    if MODE==2:rq('DELETE',s+'/actions');time.sleep(.2);js('var e=document.querySelector('+json.dumps(q)+');e&&e.click()')
 MODE=0
 def until(x,n=40):
     for _ in range(n*2):
@@ -52,7 +54,7 @@ for MODE in(0,1):
         q=js('return TE.splice(0)');print('对照',MODE,q,flush=True)
         if sum('click' in x for x in q)>=3:good.append(MODE)
     except Exception as e:print('对照',MODE,e,flush=True)
-MODE=good[0] if good else 1
+MODE=good[0] if good else 2;print('点法',MODE,flush=True)
 rq('POST',s+'/url',{'url':'http://localhost:8123/ios/?web=1'})
 t('打开',until("document.querySelector('.pad')",60),js('return navigator.userAgent+" 声音设置:"+(navigator.audioSession&&navigator.audioSession.type)'));cam('1-pin')
 js("window.ER=[];addEventListener('error',function(e){ER.push(String(e.message))});window.PL=[];var o=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){var t=this;t.addEventListener('ended',function(){PL.push(Math.round(t.duration*100)/100)},{once:true});var p=o.call(t);if(p)p.catch(function(e){PL.push(e.name)});return p}")
