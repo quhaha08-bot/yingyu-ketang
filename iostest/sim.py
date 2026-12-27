@@ -14,7 +14,9 @@ threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1',8123),funct
 sh=lambda *a:subprocess.run(a,capture_output=True,text=True)
 L=json.loads(sh('xcrun','simctl','list','devices','available','-j').stdout)['devices'];rt=sorted(k for k in L if 'iOS' in k and any(d['name']==DEV for d in L[k]))[-1];ud=[d for d in L[rt] if d['name']==DEV][0]['udid'];ver=rt.split('iOS-')[1].replace('-','.')
 print(DEV,ver,ud,flush=True);sh('xcrun','simctl','boot',ud);print(sh('xcrun','simctl','bootstatus',ud,'-b').stdout[-200:],flush=True)
-def cam(n):sh('xcrun','simctl','io',ud,'screenshot','--type=jpeg',f'shots/{n}.jpg')
+def cam(n):
+    sh('xcrun','simctl','io',ud,'screenshot','--type=jpeg',f'shots/{n}.jpg');sh('sips','-Z','620','-s','formatOptions','45',f'shots/{n}.jpg','--out','/tmp/s.jpg')
+    print('IMG',n,base64.b64encode(open('/tmp/s.jpg','rb').read()).decode(),flush=True)
 sh('xcrun','simctl','openurl',ud,'http://localhost:8123/ios/');time.sleep(25);cam('0-guide')
 sh('sudo','safaridriver','--enable');d=subprocess.Popen(['safaridriver','-p','4455']);time.sleep(3);B='http://localhost:4455'
 def rq(m,p,b=None,to=120):
@@ -31,6 +33,7 @@ for k in range(3):
 js=lambda x:rq('POST',s+'/execute/sync',{'script':x,'args':[]})
 ay=lambda x:rq('POST',s+'/execute/async',{'script':'var ok=arguments[0];(async function(){'+x+'})().then(ok,function(e){ok("ERR "+e)})','args':[]})
 def click(q):
+    if not until('document.querySelector('+json.dumps(q)+')',8):print('找不到',q,flush=True);cam('x')
     e=rq('POST',s+'/element',{'using':'css selector','value':q});rq('POST',s+'/element/'+list(e.values())[0]+'/click',{})
 def until(x,n=40):
     for _ in range(n*2):
@@ -40,7 +43,7 @@ def until(x,n=40):
 rq('POST',s+'/timeouts',{'script':110000});rq('POST',s+'/url',{'url':'http://localhost:8123/ios/?web=1'})
 t('打开',until("document.querySelector('.pad')",60),js('return navigator.userAgent+" 声音设置:"+(navigator.audioSession&&navigator.audioSession.type)'));cam('1-pin')
 js("window.ER=[];addEventListener('error',function(e){ER.push(String(e.message))});window.PL=[];var o=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){var t=this;t.addEventListener('ended',function(){PL.push(Math.round(t.duration*100)/100)},{once:true});var p=o.call(t);if(p)p.catch(function(e){PL.push(e.name)});return p}")
-for k in range(8):click(f'.pad [data-k="{k%4+1}"]');time.sleep(.4)
+for k in range(8):click(f'.pad [data-k="{k%4+1}"]');time.sleep(.6);print('按',k+1,js("var m=document.querySelector('#msg');return m?m.textContent+' '+document.querySelectorAll('#dots .f').length:'进去了'"),flush=True)
 t('首页',until("document.querySelector('.home')"));time.sleep(2);cam('2-home')
 click('#d2');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(1);js('PL.length=0');click('#face');until('PL.filter(function(x){return x>.2}).length>=2',15);p=js('return PL');t('点卡片放出英文和中文',len([x for x in p if isinstance(x,(int,float)) and x>.2])>=2,p);cam('3-word')
 n=ay("for(var i=0;i<250;i++){var c=await caches.open('ktpacks'),x=await(await(await caches.open('ktstate')).match('now')).json(),n=(await c.keys()).length;if(n===x.packs.length)return n;await new Promise(r=>setTimeout(r,400))}return 'no '+n");t('全部下载好',isinstance(n,int),n)
