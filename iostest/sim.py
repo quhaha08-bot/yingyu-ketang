@@ -38,7 +38,10 @@ def click(q):
     if MODE==0:return rq('POST',s+'/element/'+list(e.values())[0]+'/click',{})
     rq('POST',s+'/actions',{'actions':[{'type':'pointer','id':'f','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':0,'x':0,'y':0,'origin':e},{'type':'pointerDown','button':0},{'type':'pause','duration':60},{'type':'pointerUp','button':0},{'type':'pause','duration':60}]}]})
     # 模拟器只给触摸、不给点击：先真的触摸一下（用来打开声音），再由页面补一次点击
-    if MODE==2:rq('DELETE',s+'/actions');time.sleep(.2);js('var e=document.querySelector('+json.dumps(q)+');e&&e.click()')
+    # 触摸动作收尾后点击才会到。等一下，真的没到才由页面补一次
+    if MODE==2:
+        rq('DELETE',s+'/actions');time.sleep(.6)
+        if js('var n=window.CK||0;window.CK=0;return n')==0:print('补点',q,flush=True);js('var e=document.querySelector('+json.dumps(q)+');e&&e.click();window.CK=0')
 MODE=0
 def until(x,n=40):
     for _ in range(n*2):
@@ -59,7 +62,7 @@ rq('POST',s+'/url',{'url':'http://localhost:8123/ios/?web=1'})
 t('打开',until("document.querySelector('.pad')",60),js('return navigator.userAgent+" 声音设置:"+(navigator.audioSession&&navigator.audioSession.type)'));cam('1-pin')
 js("window.ER=[];addEventListener('error',function(e){ER.push(String(e.message))});window.PL=[];var o=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){var t=this;t.addEventListener('ended',function(){PL.push(Math.round(t.duration*100)/100)},{once:true});var p=o.call(t);if(p)p.catch(function(e){PL.push(e.name)});return p}")
 st=lambda:js("var m=document.querySelector('#msg');return m?m.textContent.slice(0,6)+document.querySelectorAll('#dots .f').length:'进去了'")
-js("window.TE=[];['touchstart','touchend','click'].forEach(function(e){addEventListener(e,function(x){TE.push(e[0]+e.slice(-1)+Math.round(performance.now())%100000)},true)})")
+js("window.CK=0;addEventListener('click',function(){CK++},true);window.TE=[];['touchstart','touchend','click'].forEach(function(e){addEventListener(e,function(x){TE.push(e[0]+e.slice(-1)+Math.round(performance.now())%100000)},true)})")
 for k in range(8):
     o=st();w=time.time();click(f'.pad [data-k="{k%4+1}"]');a=time.time()-w
     while st()==o and time.time()-w<8:time.sleep(.1)
