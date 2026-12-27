@@ -22,10 +22,10 @@ function login(msg){dirty=false;drop=null;app.innerHTML='<form class="lg"><h1>�
  $('#u').focus();$('.lg').onsubmit=function(e){e.preventDefault();var b=$('.lg .go');if(b.disabled)return;b.disabled=true;b.textContent='正在登录……';A.login($('#u').value,$('#p').value).then(function(r){if(r.ok&&A.user())return start();b.disabled=false;b.textContent='登录';$('.err').textContent=r.error||'没有登录成功，请再试一次';$('#p').value=''})}}
 A.onExpired=function(){all('.mask').forEach(function(m){m.close()});login('登录已经失效，请重新登录')};
 function start(){if(!A.user())return login();if(!A.staff()){app.innerHTML='<div class="lg"><h1>英语课堂 管理后台</h1><p>学生账号不能进管理后台，请用老师或管理员账号登录。</p><button class="go" id="o">换一个账号</button></div>';$('#o').onclick=function(){A.logout();login()};return}show()}
-function frame(html){var u=A.user();app.innerHTML='<header><h1>管理后台</h1><nav><button data-t="c">课程内容</button><button data-t="u">账号</button></nav><span class="sp"></span><span>'+esc(u.name)+'（'+A.ROLE[u.role]+'）</span>'+(inApp?'<button id="bk">返回软件</button>':'<button id="ot">退出登录</button>')+'</header><div class="wrap">'+html+'</div>';
+function frame(html){var u=A.user();app.innerHTML='<header><h1>管理后台</h1><nav><button data-t="c">课程内容</button><button data-t="h">作业</button><button data-t="u">账号</button></nav><span class="sp"></span><span>'+esc(u.name)+'（'+A.ROLE[u.role]+'）</span>'+(inApp?'<button id="bk">返回软件</button>':'<button id="ot">退出登录</button>')+'</header><div class="wrap">'+html+'</div>';
  all('nav button').forEach(function(b){b.className=b.dataset.t===tab?'on':'';b.onclick=function(){safe(function(){tab=b.dataset.t;show()})}});
  if(inApp)$('#bk').onclick=function(){safe(leave)};else $('#ot').onclick=function(){safe(function(){A.logout();login()})}}
-function show(){dirty=false;drop=null;scrollTo(0,0);tab==='c'?content():people()}
+function show(){dirty=false;drop=null;scrollTo(0,0);tab==='c'?content():tab==='h'?homework():people()}
 
 /* ---------- 课程内容 ---------- */
 function curBook(){return books.filter(function(b){return b.id===bookId})[0]||books[0]}
@@ -85,6 +85,36 @@ function pick(x,done){if(!lib){var seen={};lib=[];books.forEach(function(b){A.BA
  var f=$('[type=file]',m);$('[data-f]',m).onclick=function(){f.click()};
  f.onchange=function(){if(!f.files[0])return;var r=new FileReader();r.onload=function(){var i=new Image();i.onload=function(){var k=Math.min(1,960/i.width,720/i.height),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.width*k));c.height=Math.max(1,Math.round(i.height*k));var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);m.close();done(c.toDataURL('image/jpeg',.78))};i.onerror=function(){toast('这张图片打不开，请换一张')};i.src=r.result};r.readAsDataURL(f.files[0])}}
 
+/* ---------- 作业 ---------- */
+var KIND={pick:'选择',spell:'拼写',fill:'填空',read:'朗读'};
+function unitOf(id){for(var i=0;i<books.length;i++)for(var j=0;j<books[i].units.length;j++)if(books[i].units[j].id===id)return{b:books[i],u:books[i].units[j]}}
+function ymd(s){var p=String(s).split('-');return(+p[1])+'月'+(+p[2])+'日'}
+function trouble(r){return r.missing?'服务器还没有开通作业功能。请管理员把最新的“服务器设置”整段粘贴到 Supabase 的 SQL Editor 再运行一次。':r.error}
+function homework(){frame('<h2>作业</h2><p class="hint">每一课都有自动出好的检查题：选择、拼写、填空、朗读。布置后，学生登录就能看到，做完成绩会自动交上来。</p><div class="bar"><button class="go" id="nw">布置作业</button></div><div class="list"><p style="padding:0 16px">正在读取……</p></div>');
+ $('#nw').onclick=function(){assign()};A.api('kt_hw_list').then(function(r){var l=$('.list');if(tab!=='h'||!l||!$('#nw'))return;if(!r.ok){l.innerHTML='<p style="padding:0 16px">'+esc(trouble(r))+'</p>';return}
+  l.innerHTML=r.list.map(function(h,i){var f=unitOf(h.unit),all_=h.total&&h.done>=h.total;return'<button class="li" data-i="'+i+'"><span class="th">'+(f?pic(firstPic(f.u)):'')+'</span><span><b>'+esc(h.title)+'</b><small>'+day(h.at)+' 布置'+(h.by?'（'+esc(h.by)+'）':'')+'　'+(h.due?ymd(h.due)+'前交':'不限时间')+'　'+(h.all?'全部学生':'指定学生')+(f?'':'　这一课已经不在了')+'</small></span><span class="tag'+(all_?' t':'')+'">'+h.done+' / '+h.total+' 人完成</span></button>'}).join('')||'<p style="padding:0 16px">还没有布置作业，点上面的“布置作业”。</p>';all('.li').forEach(function(e){e.onclick=function(){report(r.list[+e.dataset.i])}})})}
+function assign(id){var f=id&&unitOf(id),b=f?f.b:curBook(),studs=null;drop=show;
+ frame('<h2>布置作业</h2><form><div class="box"><div class="two"><label class="f">课本<select id="hb">'+books.map(function(x){return'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>'}).join('')+'</select></label><label class="f">哪一课<select id="hu"></select></label><label class="f">哪天前交（可以不填）<input type="date" id="hd"></label></div></div><div class="box"><h3>布置给谁</h3><div class="chk"><label><input type="checkbox" id="ha" checked>全部学生</label></div><div class="chk" id="hl" style="display:none">正在读取……</div><p class="hint" id="hn" style="margin:0"></p></div><div class="save"><button class="go" id="sv">布置</button><button type="button" id="cl">取消</button></div></form>');
+ function units(){$('#hu').innerHTML=b.units.map(function(u,i){return'<option value="'+esc(u.id)+'">'+(i+1)+'. '+esc(u.en)+'　'+esc(u.zh)+'</option>'}).join('')}
+ function sees(s){return!s.books||s.books.indexOf(b.id)>=0}
+ /* 看不到这本课本的学生收不到，要说明白 */
+ function list(){if(!studs)return;var on=all('#hl input').filter(function(x){return x.checked}).map(function(x){return+x.value}),no=studs.filter(function(s){return!sees(s)});
+  $('#hl').innerHTML=studs.map(function(s){var y=sees(s);return'<label'+(y?'':' style="opacity:.55"')+'><input type="checkbox" value="'+s.id+'"'+(y?on.indexOf(s.id)>=0?' checked':'':' disabled')+'>'+esc(s.name)+'</label>'}).join('')||'还没有学生账号。';
+  $('#hn').textContent=no.length?no.map(function(s){return s.name}).join('、')+' 看不到这本课本，收不到这份作业。要布置，先到“账号”里给他们勾选这本课本。':''}
+ $('#hb').value=b.id;units();if(f)$('#hu').value=id;$('#hb').onchange=function(){b=books.filter(function(x){return x.id===$('#hb').value})[0];units();list()};
+ $('#ha').onchange=function(){$('#hl').style.display=this.checked?'none':''};$('#cl').onclick=function(){safe(show)};
+ A.api('kt_users').then(function(r){if(!$('#hl'))return;if(!r.ok){$('#hl').textContent=r.error;return}studs=r.users.filter(function(s){return s.role==='student'&&s.active});list()});
+ $('form').onsubmit=function(e){e.preventDefault();var s=$('#sv'),who=$('#ha').checked?null:all('#hl input').filter(function(x){return x.checked}).map(function(x){return+x.value}),x=unitOf($('#hu').value);if(s.disabled||!x)return;
+  if(who&&!who.length){toast('请至少选一个学生');return}if(studs&&!who&&!studs.some(sees)){toast('没有学生能看到这本课本');return}
+  s.disabled=true;A.api('kt_hw_save',{p_unit:x.u.id,p_title:(x.b.name+' '+x.u.en+' '+x.u.zh).slice(0,200),p_who:who,p_due:$('#hd').value||null}).then(function(r){if(!A.user())return;s.disabled=false;if(!r.ok){toast(trouble(r));return}bookId=b.id;toast('已布置');show()})}}
+function report(h){drop=show;frame('<h2>'+esc(h.title)+'</h2><p class="hint">'+day(h.at)+' 布置，'+(h.due?ymd(h.due)+'前交':'不限时间')+'。分数是第一次就答对的比例；同一份作业可以重复做，取最好的一次。</p><div class="list"><p style="padding:0 16px">正在读取……</p></div><div class="save"><button id="cl">返回</button><span class="sp"></span><button class="bad" id="rm">取消这份作业</button></div>');
+ $('#cl').onclick=show;$('#rm').onclick=function(){ask('取消这份作业吗？学生那边就看不到了。','取消作业',function(){A.api('kt_hw_delete',{p_id:h.id}).then(function(r){if(!A.user())return;if(!r.ok){toast(r.error);return}toast('已取消');show()})})};
+ A.api('kt_hw_report',{p_id:h.id}).then(function(r){var l=$('.list');if(!l||!$('#rm'))return;if(!r.ok){l.innerHTML='<p style="padding:0 16px">'+esc(trouble(r))+'</p>';return}
+  r.rows.sort(function(a,b){return!!b.n-!!a.n||b.best-a.best});
+  l.innerHTML=r.rows.map(function(s){var d=s.detail||{},k=d.k||{},w=Array.isArray(d.wrong)?d.wrong:[];
+   return'<div class="li hr"><span class="tag'+(s.n?' t':' off')+'">'+(s.n?(+s.best)+' 分':'还没做')+'</span><span><b>'+esc(s.name)+'</b>'+(s.n?'<small>做了 '+(+s.n)+' 次，最近 '+when(s.last)+'。最近一次：'+Object.keys(KIND).filter(function(x){return Array.isArray(k[x])&&k[x][1]}).map(function(x){return KIND[x]+' '+(+k[x][0])+'/'+(+k[x][1])}).join('，')+(+d.self?'，朗读 '+(+d.self)+' 题是孩子自己点的，没有检查':'')+'</small>'+(w.length?'<small class="wr">答错：'+w.slice(0,20).map(function(x){return esc(x&&x.en)+' '+esc(x&&x.zh)}).join('、')+'</small>':''):'')+'</span></div>'}).join('')||'<p style="padding:0 16px">没有学生收到这份作业，可能是课本没有开放给他们。</p>'})}
+function when(t){var d=new Date(t);return isNaN(d)?'':day(t)+' '+d.getHours()+':'+('0'+d.getMinutes()).slice(-2)}
+
 /* ---------- 账号 ---------- */
 function people(){frame('<h2>账号</h2><p class="hint">'+(A.user().role==='admin'?'管理员管所有账号和内容；老师能改内容、管学生账号；学生只能看到你勾选的功能。':'你可以添加和修改学生账号，学生只能看到你勾选的功能。')+'</p><div class="bar"><button class="go" id="nw">添加账号</button></div><div class="list"><p style="padding:0 16px">正在读取……</p></div>');
  $('#nw').onclick=function(){person(null)};A.api('kt_users').then(function(r){var l=$('.list');if(tab!=='u'||!l||!$('#nw'))return;if(!r.ok){l.innerHTML='<p style="padding:0 16px">'+esc(r.error)+'</p>';return}
@@ -101,5 +131,5 @@ function person(u){var me=A.user(),self=u&&u.id===me.id,isNew=!u;u=u||{login:'',
   b.disabled=true;A.api('kt_user_save',{p_id:isNew?null:u.id,p_login:$('#ln').value,p_name:$('#nm').value,p_role:$('#rl').value,p_pw:$('#pw').value,p_feats:st?fs:[],p_books:st?bs:null,p_active:$('#ac')?$('#ac').checked:true}).then(function(r){if(!A.user())return;b.disabled=false;if(!r.ok){toast(r.error);return}toast('已保存 '+r.user.name);if(self)A.sync(true);show()})};
  if($('#rm'))$('#rm').onclick=function(){ask('删除“'+u.name+'”这个账号吗？','删除',function(){A.api('kt_user_delete',{p_id:u.id}).then(function(r){if(!A.user())return;if(!r.ok){toast(r.error);return}toast('已删除');show()})})}}
 
-A.load(function(){if(!A.user())return login();A.sync(true).then(function(){if(A.user())A.apply();start()})});
+A.load(function(){if(!A.user())return login();A.sync(true).then(function(){if(A.user())A.apply();var m=/^#hw(?:=([a-z0-9-]+))?$/.exec(location.hash);if(m&&A.user()&&A.staff())tab='h';start();if(m&&m[1]&&A.user()&&A.staff()&&unitOf(m[1]))assign(m[1])})});
 })();

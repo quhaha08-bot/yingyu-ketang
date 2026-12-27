@@ -12,7 +12,7 @@ var units={},rev=0,dirty=false,busy=false,last=0;
 /* ---------- 服务器 ---------- */
 function call(fn,args){return new Promise(function(ok){var done=false,end=function(r){if(!done){done=true;clearTimeout(t);ok(r)}},t=setTimeout(function(){end({ok:false,net:true,error:'连接太慢，请检查网络后再试'})},fn==='kt_unit_save'?90000:20000);
  fetch(S.url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:S.key},body:JSON.stringify(args)}).then(function(r){
-  if(!r.ok)return end({ok:false,net:true,error:'服务器暂时用不了，请稍后再试'});return r.json().then(end)}).catch(function(){end({ok:false,net:true,error:'连不上网络，请检查后再试'})})})}
+  if(!r.ok)return end({ok:false,net:true,missing:r.status===404,error:'服务器暂时用不了，请稍后再试'});return r.json().then(end)}).catch(function(){end({ok:false,net:true,error:'连不上网络，请检查后再试'})})})}
 /* 登录后才能用的接口；登录失效时统一处理 */
 function api(fn,args){args=args||{};var tk=me&&me.token;args.p_token=tk||'';return call(fn,args).then(function(r){if(r.error==='login'&&me&&me.token===tk){forget();if(A.onExpired)A.onExpired()}return r})}
 function forget(){me=null;put('acct',null);units={};rev=0;save(function(){})}
