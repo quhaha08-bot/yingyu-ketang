@@ -1,0 +1,15 @@
+html,body{height:100%;margin:0;background:#8fd6fb}
+#boot{position:fixed;left:0;top:0;width:100%;height:100%;overflow:auto;box-sizing:border-box;color:#3a2a5e;font:18px/1.5 "PingFang SC",sans-serif;-webkit-user-select:none;user-select:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#boot .w{box-sizing:border-box;min-height:100%;max-width:560px;margin:0 auto;padding:24px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#boot .i{width:104px;height:104px;border-radius:24px;box-shadow:0 8px 18px rgba(58,42,94,.25)}
+#boot h1{margin:14px 0 4px;font-size:30px;line-height:1.2}
+#boot p{margin:6px 0}
+#boot ol{list-style:none;counter-reset:n;margin:18px 0;padding:0;width:100%;text-align:left}
+#boot li{counter-increment:n;position:relative;box-sizing:border-box;min-height:62px;margin:0 0 12px;padding:14px 18px 14px 62px;background:#fff;border-radius:22px;box-shadow:0 5px 12px rgba(58,42,94,.14)}
+#boot li:before{content:counter(n);position:absolute;left:14px;top:13px;width:36px;height:36px;border-radius:50%;background:#f0568a;color:#fff;font-weight:700;line-height:36px;text-align:center}
+#boot li b{color:#b8326a}#boot li svg{width:26px;height:26px;vertical-align:-6px;margin:0 2px}
+#boot small{font-size:15px;color:#4d3d73}
+#boot button,#boot .b{display:inline-block;margin:10px 6px 0;border:0;border-radius:999px;padding:12px 28px;background:#ffc928;color:#3a2a5e;font:700 18px "PingFang SC",sans-serif;text-decoration:none;box-shadow:inset 0 -5px 0 #e29a00}
+#boot .q{background:none;box-shadow:none;font-weight:400;font-size:16px;text-decoration:underline}
+#boot .g{width:240px;height:18px;margin:18px 0 8px;border-radius:9px;background:rgba(255,255,255,.65);overflow:hidden}#boot .g i{display:block;width:0;height:100%;border-radius:9px;background:#ffc928;transition:width .2s}
+#dl{position:fixed;z-index:8;right:calc(10px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));padding:5px 14px;border-radius:16px;background:rgba(58,42,94,.86);color:#fff;font:14px/1.4 "PingFang SC",sans-serif;pointer-events:none}
