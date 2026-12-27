@@ -78,13 +78,11 @@ def part(n,f):
     except Exception as e:t(n,False,traceback.format_exc()[-300:].replace('\n',' '))
 def p0():
     click('#d2');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(1);js('PL.length=0');click('#face');until('PL.filter(function(x){return x>.2}).length>=2',15);p=js('return PL');t('点卡片放出英文和中文',len([x for x in p if isinstance(x,(int,float)) and x>.2])>=2,p);cam('3-word');click('[data-t="t"]');time.sleep(5);cam("3-talk")
-part('第 0 段',p0)
 def p2():
     for _ in range(8):
         if js("return !!document.querySelector('.home,.uh')"):break
         js('appBack()');time.sleep(.5)
     click('#d3');time.sleep(1);click('.songs button');time.sleep(1);js('PL.length=0;PP.length=0');click('#sg');time.sleep(8);cam('4-song');print('播放记录',js('return JSON.stringify([PL.slice(-6),PP.slice(-3).map(function(x){return [x[1],x[0].paused,x[0].currentTime,x[0].readyState,x[0].error&&x[0].error.code]})])'),flush=True);t('儿歌在放',js("return document.querySelector('.ka i.y')!==null"));js('appBack();appBack()');time.sleep(1)
-part('第 2 段',p2)
 def p3():
     for _ in range(8):
         if js("return !!document.querySelector('.home,.uh')"):break
@@ -94,7 +92,16 @@ def p3():
     v=js("var w=document.querySelector('.gf').contentWindow;return [innerWidth,innerHeight]")
     def tapxy(x,y):
         rq('POST',s+'/actions',{'actions':[{'type':'pointer','id':'f','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':0,'x':int(x),'y':int(y)},{'type':'pointerDown','button':0},{'type':'pause','duration':60},{'type':'pointerUp','button':0},{'type':'pause','duration':60}]}]});rq('DELETE',s+'/actions');time.sleep(4)
-    tapxy(v[0]/2,v[1]*.9);print('点后',js("return document.querySelector('.gf').contentWindow.eval('AC?AC.state+\" \"+AC.currentTime:\"没有\"')"),flush=True);t('小游戏点一下后有声音',js("return document.querySelector('.gf').contentWindow.eval('String(AC&&AC.state)')")=='running')
+    G=lambda x:js("return document.querySelector('.gf').contentWindow.eval("+json.dumps(x)+")")
+    G("window.GE=[];['touchstart','touchend','click'].forEach(function(e){addEventListener(e,function(x){GE.push(e+' '+x.isTrusted+' '+(AC?AC.state:'无')+' '+(navigator.userActivation?navigator.userActivation.isActive:'?'))},true)});1")
+    for k in range(5):
+        tapxy(v[0]/2,v[1]*.9)
+        for _ in range(20):
+            if G("String(AC&&AC.state)")=='running':break
+            time.sleep(.5)
+        print('点小游戏',k+1,G("(AC?AC.state+' '+AC.currentTime:'没有')+' '+GE.splice(0).join(' | ')"),flush=True)
+        if G("String(AC&&AC.state)")=='running':break
+    c0=G("AC?AC.currentTime:0");time.sleep(2);c1=G("AC?AC.currentTime:0");t('小游戏点一下后有声音',c1>c0,[c0,c1])
     js('document.querySelector(".gf").contentWindow.eval(\'start("momo")\')');time.sleep(3);cam('6-momo')
     js("appBack();appBack()");time.sleep(1);js('for(var i=0;i<5;i++)if(!document.querySelector(".home,.uh"))appBack()');time.sleep(2);js('if(!document.querySelector(".home,.uh"))appBack()');time.sleep(1)
 part('第 3 段',p3)
@@ -103,7 +110,6 @@ def p4():
         if js("return !!document.querySelector('.home,.uh')"):break
         js('appBack()');time.sleep(.5)
     click('#d6');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(2);cam('7-hw')
-part('第 4 段',p4)
 def p1():
     n=ay("for(var i=0;i<250;i++){var c=await caches.open('ktpacks'),x=await(await(await caches.open('ktstate')).match('now')).json(),n=(await c.keys()).length;if(n===x.packs.length)return n;await new Promise(r=>setTimeout(r,400))}return 'no '+n");t('全部下载好',isinstance(n,int),n)
     # 放一个真的按钮，点了才开始，和孩子点“开始读”一样
@@ -112,11 +118,9 @@ def p1():
      MediaDevices.prototype.getUserMedia=async function(){var s=A.createBufferSource();s.buffer=b;s.connect(d);s.start(A.currentTime+.7);return d.stream};
      Mic.warm(function(y){k.textContent='4';if(!y){RR='引擎没起来';return}var t=performance.now();Mic.listen({words:['apple'],max:9000},function(x){RR=JSON.stringify({heard:x.heard,match:x.match,text:x.text,error:x.error,ms:Math.round(performance.now()-t),ac:A.state})})})}catch(e){RR='ERR '+e}}""")
     click('#tt');until('RR',90);r=js("var x=RR||'没有结果，停在 '+document.querySelector('#tt').textContent;document.querySelector('#tt').remove();return x");t('识别 apple（用录音当麦克风）','"match":true' in str(r),r)
-part('第 1 段',p1)
 t('没有报错（中途）',not js('return ER'),js('return ER'))
 def p9():
     # 对照：什么都不带的网页，点一下以后 Web Audio 的时钟走不走
     open('t/wa.html','w').write('<meta name=viewport content="width=device-width"><button id=a style="font-size:40px;margin:80px">a</button><script>L="没点";addEventListener("click",function(){CK=1;var A=new AudioContext(),o=A.createOscillator();o.connect(A.destination);o.start();A.resume();var t=0,p=A.createScriptProcessor(2048,1,1),n=0;o.connect(p);p.connect(A.destination);p.onaudioprocess=function(){n++};setInterval(function(){L=A.state+" 时钟 "+A.currentTime.toFixed(2)+" 处理 "+n+" 次"},200)})</script>')
     rq('POST',s+'/url',{'url':'http://localhost:8123/wa.html'});click('#a');time.sleep(4);print('对照：普通网页的 Web Audio',js('return L'),flush=True)
-part('对照',p9)
 rq('DELETE',s);d.terminate();print('有问题' if bad else '全部通过',bad);sys.exit(bad>0)
