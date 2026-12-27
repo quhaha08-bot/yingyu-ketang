@@ -43,7 +43,12 @@ def until(x,n=40):
 rq('POST',s+'/timeouts',{'script':110000});rq('POST',s+'/url',{'url':'http://localhost:8123/ios/?web=1'})
 t('打开',until("document.querySelector('.pad')",60),js('return navigator.userAgent+" 声音设置:"+(navigator.audioSession&&navigator.audioSession.type)'));cam('1-pin')
 js("window.ER=[];addEventListener('error',function(e){ER.push(String(e.message))});window.PL=[];var o=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){var t=this;t.addEventListener('ended',function(){PL.push(Math.round(t.duration*100)/100)},{once:true});var p=o.call(t);if(p)p.catch(function(e){PL.push(e.name)});return p}")
-for k in range(8):click(f'.pad [data-k="{k%4+1}"]');time.sleep(.6);print('按',k+1,js("var m=document.querySelector('#msg');return m?m.textContent+' '+document.querySelectorAll('#dots .f').length:'进去了'"),flush=True)
+st=lambda:js("var m=document.querySelector('#msg');return m?m.textContent.slice(0,6)+document.querySelectorAll('#dots .f').length:'进去了'")
+js("window.TE=[];['touchstart','touchend','click'].forEach(function(e){addEventListener(e,function(x){TE.push(e[0]+e.slice(-1)+Math.round(performance.now())%100000)},true)})")
+for k in range(8):
+    o=st();w=time.time();click(f'.pad [data-k="{k%4+1}"]');a=time.time()-w
+    while st()==o and time.time()-w<8:time.sleep(.1)
+    print('按',k+1,'点用了 %.1f 秒，反应 %.1f 秒'%(a,time.time()-w),st(),js('return TE.splice(0).join()'),flush=True);time.sleep(.3)
 t('首页',until("document.querySelector('.home')"));time.sleep(2);cam('2-home')
 click('#d2');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(1);js('PL.length=0');click('#face');until('PL.filter(function(x){return x>.2}).length>=2',15);p=js('return PL');t('点卡片放出英文和中文',len([x for x in p if isinstance(x,(int,float)) and x>.2])>=2,p);cam('3-word')
 n=ay("for(var i=0;i<250;i++){var c=await caches.open('ktpacks'),x=await(await(await caches.open('ktstate')).match('now')).json(),n=(await c.keys()).length;if(n===x.packs.length)return n;await new Promise(r=>setTimeout(r,400))}return 'no '+n");t('全部下载好',isinstance(n,int),n)
