@@ -8,16 +8,21 @@ function get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return n
 function put(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var me=on?get('acct'):null;/* {token,user,at} at：上次联网确认的时间 */
 var units={},rev=0,dirty=false,busy=false,last=0;
+/* 服务器在国外，先把连接建好，点登录时就不用再等 */
+if(on)try{var pc=document.createElement('link');pc.rel='preconnect';pc.href=S.url;pc.crossOrigin='anonymous';document.head.appendChild(pc)}catch(e){}
+/* 这几个重发一次没有坏处，连接断了就自动再试 */
+var AGAIN={kt_login:1,kt_sync:1,kt_hw_list:1};
 
 /* ---------- 服务器 ---------- */
 function call(fn,args){return new Promise(function(ok){var done=false,end=function(r){if(!done){done=true;clearTimeout(t);ok(r)}},t=setTimeout(function(){end({ok:false,net:true,error:'连接太慢，请检查网络后再试'})},fn==='kt_unit_save'?90000:20000);
- fetch(S.url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:S.key},body:JSON.stringify(args)}).then(function(r){
-  if(!r.ok)return end({ok:false,net:true,missing:r.status===404,error:'服务器暂时用不了，请稍后再试'});return r.json().then(end)}).catch(function(){end({ok:false,net:true,error:'连不上网络，请检查后再试'})})})}
+ (function go(n){fetch(S.url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:S.key},body:JSON.stringify(args)}).then(function(r){
+  if(!r.ok)return end({ok:false,net:true,missing:r.status===404,error:'服务器暂时用不了，请稍后再试'});return r.json().then(end)}).catch(function(){if(done)return;if(n>0)setTimeout(function(){if(!done)go(n-1)},1200);else end({ok:false,net:true,error:'连不上网络，请检查后再试'})})})(AGAIN[fn]?2:0)})}
 /* 登录后才能用的接口；登录失效时统一处理 */
 function api(fn,args){args=args||{};var tk=me&&me.token;args.p_token=tk||'';return call(fn,args).then(function(r){if(r.error==='login'&&me&&me.token===tk){forget();if(A.onExpired)A.onExpired()}return r})}
 function forget(){me=null;put('acct',null);units={};rev=0;save(function(){})}
 function login(l,p){return call('kt_login',{p_login:l,p_pw:p}).then(function(r){if(!r.ok)return r;var same=get('acctWho')===r.user.id;me={token:r.token,user:r.user,at:Date.now()};put('acct',me);put('acctWho',r.user.id);if(!same){units={};rev=0}
- return sync(true).then(function(){apply();return r})})}
+ /* 账号对了就先进去，老师改过的内容由打开首页时的 sync 在后台拿。以前在这里等它，网络慢时要多等一倍 */
+ apply();return r})}
 function logout(){var t=me&&me.token;forget();apply();if(t)call('kt_logout',{p_token:t})}
 
 /* ---------- 同步 ---------- */
