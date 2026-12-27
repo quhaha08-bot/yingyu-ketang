@@ -64,7 +64,7 @@ for k in range(8):
     o=st();w=time.time();click(f'.pad [data-k="{k%4+1}"]');a=time.time()-w
     while st()==o and time.time()-w<8:time.sleep(.1)
     print('按',k+1,'点用了 %.1f 秒，反应 %.1f 秒'%(a,time.time()-w),st(),js('return TE.splice(0).join()'),flush=True);time.sleep(.3)
-t('首页',until("document.querySelector('.home')"));time.sleep(2);cam('2-home')
+t('首页',until("document.querySelector('.home,.uh')"));time.sleep(2);cam('2-home')
 click('#d2');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(1);js('PL.length=0');click('#face');until('PL.filter(function(x){return x>.2}).length>=2',15);p=js('return PL');t('点卡片放出英文和中文',len([x for x in p if isinstance(x,(int,float)) and x>.2])>=2,p);cam('3-word')
 n=ay("for(var i=0;i<250;i++){var c=await caches.open('ktpacks'),x=await(await(await caches.open('ktstate')).match('now')).json(),n=(await c.keys()).length;if(n===x.packs.length)return n;await new Promise(r=>setTimeout(r,400))}return 'no '+n");t('全部下载好',isinstance(n,int),n)
 r=ay("""var A=new AudioContext();await A.resume();var a=CONTENT.books.flatMap(b=>b.units.flatMap(u=>u.words)).find(w=>w.en==='apple').a,b=await A.decodeAudioData(await(await fetch('audio/'+a+'.ogg')).arrayBuffer()),d=A.createMediaStreamDestination();
@@ -74,7 +74,7 @@ js('appBack();appBack();appBack()');time.sleep(1);click('#d3');time.sleep(1);cli
 click('#d5');time.sleep(5);cam('5-play');t('小游戏打开',js("var w=document.querySelector('.gf').contentWindow;return !!w.scene||w.eval('scene.id')==='hub'"));
 q=js("var w=document.querySelector('.gf').contentWindow;return w.eval('AC&&AC.state')+' '+w.eval('Math.round(1/dtA*1)||0')") if False else js("return document.querySelector('.gf').contentWindow.eval('String(AC&&AC.state)')");print('小游戏声音状态',q)
 js('document.querySelector(".gf").contentWindow.eval(\'start("momo")\')');time.sleep(3);cam('6-momo')
-js("appBack();appBack()");time.sleep(1);js('for(var i=0;i<5;i++)if(!document.querySelector(".home"))appBack()');time.sleep(2);js('if(!document.querySelector(".home"))appBack()');time.sleep(1)
+js("appBack();appBack()");time.sleep(1);js('for(var i=0;i<5;i++)if(!document.querySelector(".home,.uh"))appBack()');time.sleep(2);js('if(!document.querySelector(".home,.uh"))appBack()');time.sleep(1)
 click('#d6');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(2);cam('7-hw')
 rq('POST',s+'/orientation',{'orientation':'LANDSCAPE'}) if False else None
 t('没有报错',not js('return ER'),js('return ER'));rq('DELETE',s);d.terminate();print('有问题' if bad else '全部通过',bad);sys.exit(bad>0)
