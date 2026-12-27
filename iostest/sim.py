@@ -40,8 +40,11 @@ def click(q):
     # 模拟器只给触摸、不给点击：先真的触摸一下（用来打开声音），再由页面补一次点击
     # 触摸动作收尾后点击才会到。等一下，真的没到才由页面补一次
     if MODE==2:
-        rq('DELETE',s+'/actions');time.sleep(.6)
-        if js('var n=window.CK||0;window.CK=0;return n')==0:print('补点',q,flush=True);js('var e=document.querySelector('+json.dumps(q)+');e&&e.click();window.CK=0')
+        rq('DELETE',s+'/actions')
+        for _ in range(30):
+            if js('return window.CK||0'):js('window.CK=0');return
+            time.sleep(.25)
+        print('补点',q,flush=True);js('var e=document.querySelector('+json.dumps(q)+');e&&e.click();window.CK=0')
 MODE=0
 def until(x,n=40):
     for _ in range(n*2):
@@ -63,21 +66,43 @@ t('打开',until("document.querySelector('.pad')",60),js('return navigator.userA
 js("window.ER=[];addEventListener('error',function(e){ER.push(String(e.message))});window.PL=[];var o=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){var t=this;t.addEventListener('ended',function(){PL.push(Math.round(t.duration*100)/100)},{once:true});var p=o.call(t);if(p)p.catch(function(e){PL.push(e.name)});return p}")
 st=lambda:js("var m=document.querySelector('#msg');return m?m.textContent.slice(0,6)+document.querySelectorAll('#dots .f').length:'进去了'")
 js("window.CK=0;addEventListener('click',function(){CK++},true);window.TE=[];['touchstart','touchend','click'].forEach(function(e){addEventListener(e,function(x){TE.push(e[0]+e.slice(-1)+Math.round(performance.now())%100000)},true)})")
-for k in range(8):
-    o=st();w=time.time();click(f'.pad [data-k="{k%4+1}"]');a=time.time()-w
-    while st()==o and time.time()-w<8:time.sleep(.1)
-    print('按',k+1,'点用了 %.1f 秒，反应 %.1f 秒'%(a,time.time()-w),st(),js('return TE.splice(0).join()'),flush=True);time.sleep(.3)
+for k in range(24):
+    if js("return !!document.querySelector('.home,.uh')"):break
+    n=js("return document.querySelectorAll('#dots .f').length");click(f'.pad [data-k="{n+1}"]');time.sleep(.5)
+print('输密码点了',k,'下',js('return TE.splice(0).join()')[:300],flush=True)
 t('首页',until("document.querySelector('.home,.uh')"));time.sleep(2);cam('2-home')
-click('#d2');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(1);js('PL.length=0');click('#face');until('PL.filter(function(x){return x>.2}).length>=2',15);p=js('return PL');t('点卡片放出英文和中文',len([x for x in p if isinstance(x,(int,float)) and x>.2])>=2,p);cam('3-word')
-n=ay("for(var i=0;i<250;i++){var c=await caches.open('ktpacks'),x=await(await(await caches.open('ktstate')).match('now')).json(),n=(await c.keys()).length;if(n===x.packs.length)return n;await new Promise(r=>setTimeout(r,400))}return 'no '+n");t('全部下载好',isinstance(n,int),n)
-r=ay("""var A=new AudioContext();await A.resume();var a=CONTENT.books.flatMap(b=>b.units.flatMap(u=>u.words)).find(w=>w.en==='apple').a,b=await A.decodeAudioData(await(await fetch('audio/'+a+'.ogg')).arrayBuffer()),d=A.createMediaStreamDestination();
- MediaDevices.prototype.getUserMedia=async function(){var s=A.createBufferSource();s.buffer=b;s.connect(d);s.start(A.currentTime+.7);return d.stream};
- return await new Promise(function(r){Mic.warm(function(y){if(!y)return r('引擎没起来');var t=performance.now();Mic.listen({words:['apple'],max:7000},function(x){r(JSON.stringify({heard:x.heard,match:x.match,text:x.text,error:x.error,ms:Math.round(performance.now()-t),ac:A.state}))})})})""");t('识别 apple（用录音当麦克风）','"match":true' in str(r),r)
-js('appBack();appBack();appBack()');time.sleep(1);click('#d3');time.sleep(1);click('.songs button');time.sleep(1);click('#sg');time.sleep(4);cam('4-song');t('儿歌在放',js("return document.querySelector('.ka i.y')!==null"));js('appBack();appBack()');time.sleep(1)
-click('#d5');time.sleep(5);cam('5-play');t('小游戏打开',js("var w=document.querySelector('.gf').contentWindow;return !!w.scene||w.eval('scene.id')==='hub'"));
-q=js("var w=document.querySelector('.gf').contentWindow;return w.eval('AC&&AC.state')+' '+w.eval('Math.round(1/dtA*1)||0')") if False else js("return document.querySelector('.gf').contentWindow.eval('String(AC&&AC.state)')");print('小游戏声音状态',q)
-js('document.querySelector(".gf").contentWindow.eval(\'start("momo")\')');time.sleep(3);cam('6-momo')
-js("appBack();appBack()");time.sleep(1);js('for(var i=0;i<5;i++)if(!document.querySelector(".home,.uh"))appBack()');time.sleep(2);js('if(!document.querySelector(".home,.uh"))appBack()');time.sleep(1)
-click('#d6');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(2);cam('7-hw')
-rq('POST',s+'/orientation',{'orientation':'LANDSCAPE'}) if False else None
+import traceback
+def part(n,f):
+    try:f()
+    except Exception as e:t(n,False,traceback.format_exc()[-300:].replace('\n',' '))
+def p0():
+    click('#d2');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(1);js('PL.length=0');click('#face');until('PL.filter(function(x){return x>.2}).length>=2',15);p=js('return PL');t('点卡片放出英文和中文',len([x for x in p if isinstance(x,(int,float)) and x>.2])>=2,p);cam('3-word');click('[data-t="t"]');time.sleep(2);cam('3-talk')
+part('第 0 段',p0)
+def p1():
+    n=ay("for(var i=0;i<250;i++){var c=await caches.open('ktpacks'),x=await(await(await caches.open('ktstate')).match('now')).json(),n=(await c.keys()).length;if(n===x.packs.length)return n;await new Promise(r=>setTimeout(r,400))}return 'no '+n");t('全部下载好',isinstance(n,int),n)
+    r=ay("""var A=new AudioContext();await A.resume();var a=CONTENT.books.flatMap(b=>b.units.flatMap(u=>u.words)).find(w=>w.en==='apple').a,b=await A.decodeAudioData(await(await fetch('audio/'+a+'.ogg')).arrayBuffer()),d=A.createMediaStreamDestination();
+     MediaDevices.prototype.getUserMedia=async function(){var s=A.createBufferSource();s.buffer=b;s.connect(d);s.start(A.currentTime+.7);return d.stream};
+     return await new Promise(function(r){Mic.warm(function(y){if(!y)return r('引擎没起来');var t=performance.now();Mic.listen({words:['apple'],max:7000},function(x){r(JSON.stringify({heard:x.heard,match:x.match,text:x.text,error:x.error,ms:Math.round(performance.now()-t),ac:A.state}))})})})""");t('识别 apple（用录音当麦克风）','"match":true' in str(r),r)
+part('第 1 段',p1)
+def p2():
+    for _ in range(8):
+        if js("return !!document.querySelector('.home,.uh')"):break
+        js('appBack()');time.sleep(.5)
+    click('#d3');time.sleep(1);click('.songs button');time.sleep(1);click('#sg');time.sleep(4);cam('4-song');t('儿歌在放',js("return document.querySelector('.ka i.y')!==null"));js('appBack();appBack()');time.sleep(1)
+part('第 2 段',p2)
+def p3():
+    for _ in range(8):
+        if js("return !!document.querySelector('.home,.uh')"):break
+        js('appBack()');time.sleep(.5)
+    click('#d5');time.sleep(5);cam('5-play');t('小游戏打开',js("var w=document.querySelector('.gf').contentWindow;return !!w.scene||w.eval('scene.id')==='hub'"));
+    q=js("var w=document.querySelector('.gf').contentWindow;return w.eval('AC&&AC.state')+' '+w.eval('Math.round(1/dtA*1)||0')") if False else js("return document.querySelector('.gf').contentWindow.eval('String(AC&&AC.state)')");print('小游戏声音状态',q)
+    js('document.querySelector(".gf").contentWindow.eval(\'start("momo")\')');time.sleep(3);cam('6-momo')
+    js("appBack();appBack()");time.sleep(1);js('for(var i=0;i<5;i++)if(!document.querySelector(".home,.uh"))appBack()');time.sleep(2);js('if(!document.querySelector(".home,.uh"))appBack()');time.sleep(1)
+part('第 3 段',p3)
+def p4():
+    for _ in range(8):
+        if js("return !!document.querySelector('.home,.uh')"):break
+        js('appBack()');time.sleep(.5)
+    click('#d6');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(2);cam('7-hw')
+part('第 4 段',p4)
 t('没有报错',not js('return ER'),js('return ER'));rq('DELETE',s);d.terminate();print('有问题' if bad else '全部通过',bad);sys.exit(bad>0)
