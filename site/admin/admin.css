@@ -43,3 +43,5 @@ header nav{display:flex;gap:6px}header nav button{border-color:transparent}heade
 #toast{display:none;position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:12;background:var(--ink);color:#fff;padding:10px 20px;border-radius:12px;max-width:90vw}
 .li.hr{cursor:default}.li.hr small{display:block}.li.hr .wr{color:var(--bad)}.li.hr .tag{min-width:76px;text-align:center}
 @media(max-width:720px){.wrap{padding:14px}.two{grid-template-columns:1fr}.row,.row.w{grid-template-columns:92px 1fr}.row input{grid-column:2}.row .p{grid-row:1/3}.row .ops{grid-column:2}.li{gap:10px;padding:9px 12px}.bar select{flex:1}}
+
+.code{display:block;width:100%;box-sizing:border-box;margin:10px 0;font:14px/1.5 monospace;word-break:break-all}

@@ -20,9 +20,19 @@ function call(fn,args){return new Promise(function(ok){var done=false,end=functi
 /* 登录后才能用的接口；登录失效时统一处理 */
 function api(fn,args){args=args||{};var tk=me&&me.token;args.p_token=tk||'';return call(fn,args).then(function(r){if(r.error==='login'&&me&&me.token===tk){forget();if(A.onExpired)A.onExpired()}return r})}
 function forget(){me=null;put('acct',null);units={};rev=0;save(function(){})}
-function login(l,p){return call('kt_login',{p_login:l,p_pw:p}).then(function(r){if(!r.ok)return r;var same=get('acctWho')===r.user.id;me={token:r.token,user:r.user,at:Date.now()};put('acct',me);put('acctWho',r.user.id);if(!same){units={};rev=0}
+function login(l,p){return call('kt_login',{p_login:l,p_pw:p}).then(function(r){if(!r.ok)return r;use(r.token,r.user);
  /* 账号对了就先进去，老师改过的内容由打开首页时的 sync 在后台拿。以前在这里等它，网络慢时要多等一倍 */
  apply();return r})}
+function use(token,user){var same=get('acctWho')===user.id;me={token:token,user:user,at:Date.now()};put('acct',me);put('acctWho',user.id);if(!same){units={};rev=0}}
+/* 登录码：有的网络连不上服务器。老师在能联网的地方替学生登录一次，把结果做成一段文字发过去，粘贴就能进，30 天内有效。
+   里面是真的登录凭证，和密码一样不能公开；能连上服务器时照常同步。 */
+function makeCode(l,p){return call('kt_login',{p_login:l,p_pw:p}).then(function(r){if(!r.ok)return r;if(r.user.role==='admin')return{ok:false,error:'管理员账号不能用登录码'};
+ var u={};['id','login','name','role','feats','books','class'].forEach(function(k){u[k]=r.user[k]});
+ return{ok:true,code:'KT1.'+btoa(unescape(encodeURIComponent(JSON.stringify({k:r.token,u:u,t:Date.now()})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}})}
+function useCode(s){var c=null,m=/KT1\.([\w-]+)/.exec(String(s).replace(/\s+/g,''));try{c=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){}
+ var u=c&&c.u;if(!u||typeof c.k!=='string'||typeof u.id!=='number'||typeof u.name!=='string'||(u.role!=='student'&&u.role!=='teacher')||!Array.isArray(u.feats)||!(u.books===null||Array.isArray(u.books)))return{ok:false,error:'登录码不完整，请重新复制整段'};
+ if(!(Math.abs(Date.now()-c.t)<DAYS*864e5))return{ok:false,error:'登录码过期了，或者这台设备的日期不对'};
+ use(c.k,u);apply();return{ok:true,user:u}}
 function logout(){var t=me&&me.token;forget();apply();if(t)call('kt_logout',{p_token:t})}
 
 /* ---------- 同步 ---------- */
@@ -68,7 +78,7 @@ function can(f){return staff()||!!me&&me.user.feats.indexOf(f)>=0}
 function canBook(id){return staff()||!!me&&(!me.user.books||me.user.books.indexOf(id)>=0)}
 /* 能不能打开这一课：课本和所在的栏目都要允许 */
 function canUnit(id){var b=id.split('-')[0];return canBook(b)&&can(b.charAt(0)==='k'?'kid':'school')}
-var A={on:on,FEATS:FEATS,ROLE:ROLE,PICRE:PICRE,BASE:BASE,HOMEOF:HOMEOF,api:api,login:login,logout:logout,sync:sync,apply:apply,staff:staff,can:can,canBook:canBook,canUnit:canUnit,
+var A={on:on,FEATS:FEATS,ROLE:ROLE,PICRE:PICRE,BASE:BASE,HOMEOF:HOMEOF,api:api,login:login,makeCode:makeCode,useCode:useCode,logout:logout,sync:sync,apply:apply,staff:staff,can:can,canBook:canBook,canUnit:canUnit,
  picFor:function(en){return sounds().s[key(en)]||''},
  user:function(){return me&&me.user},units:function(){return units},
  dirty:function(){return dirty},
