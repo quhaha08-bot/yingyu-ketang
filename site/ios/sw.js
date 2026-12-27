@@ -1,6 +1,6 @@
-// 苹果网页版：把 packs/ 大包里的文件当成一个个普通文件给网页。没下载的先从网上取那一小段。构建号 8cd0c4799b5f
+// 苹果网页版：把 packs/ 大包里的文件当成一个个普通文件给网页。没下载的先从网上取那一小段。构建号 42f69df25251
 'use strict';
-const SHELL='ktshell-8cd0c4799b5f',FILES=['./','index.html','boot.js','boot.css','manifest.webmanifest','icon-180.png'],BASE=new URL('./',self.location).href;
+const SHELL='ktshell-42f69df25251',FILES=['./','index.html','boot.js','boot.css','manifest.webmanifest','icon-180.png'],BASE=new URL('./',self.location).href;
 const TYPES={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',txt:'text/plain; charset=utf-8',m4a:'audio/mp4',mp3:'audio/mpeg',webp:'image/webp',woff2:'font/woff2',wasm:'application/wasm'};
 let index=null,recent=new Map();
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'no-store'})))))});

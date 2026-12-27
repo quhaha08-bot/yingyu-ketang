@@ -34,6 +34,7 @@ js=lambda x:rq('POST',s+'/execute/sync',{'script':x,'args':[]})
 ay=lambda x:rq('POST',s+'/execute/async',{'script':'var ok=arguments[0];(async function(){'+x+'})().then(ok,function(e){ok("ERR "+e)})','args':[]})
 def click(q):
     if not until('document.querySelector('+json.dumps(q)+')',8):print('找不到',q,flush=True);cam('x')
+    js('var e=document.querySelector('+json.dumps(q)+');e&&e.scrollIntoView({block:"nearest",inline:"center"})')
     e=rq('POST',s+'/element',{'using':'css selector','value':q})
     if MODE==0:return rq('POST',s+'/element/'+list(e.values())[0]+'/click',{})
     rq('POST',s+'/actions',{'actions':[{'type':'pointer','id':'f','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':0,'x':0,'y':0,'origin':e},{'type':'pointerDown','button':0},{'type':'pause','duration':60},{'type':'pointerUp','button':0},{'type':'pause','duration':60}]}]})
@@ -76,13 +77,16 @@ def part(n,f):
     try:f()
     except Exception as e:t(n,False,traceback.format_exc()[-300:].replace('\n',' '))
 def p0():
-    click('#d2');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(1);js('PL.length=0');click('#face');until('PL.filter(function(x){return x>.2}).length>=2',15);p=js('return PL');t('点卡片放出英文和中文',len([x for x in p if isinstance(x,(int,float)) and x>.2])>=2,p);cam('3-word');click('[data-t="t"]');time.sleep(2);cam('3-talk')
+    click('#d2');time.sleep(1);click('[data-b="3a"]');time.sleep(1);click('.unit');time.sleep(1);js('PL.length=0');click('#face');until('PL.filter(function(x){return x>.2}).length>=2',15);p=js('return PL');t('点卡片放出英文和中文',len([x for x in p if isinstance(x,(int,float)) and x>.2])>=2,p);cam('3-word');click('[data-t="t"]');time.sleep(5);cam("3-talk")
 part('第 0 段',p0)
 def p1():
     n=ay("for(var i=0;i<250;i++){var c=await caches.open('ktpacks'),x=await(await(await caches.open('ktstate')).match('now')).json(),n=(await c.keys()).length;if(n===x.packs.length)return n;await new Promise(r=>setTimeout(r,400))}return 'no '+n");t('全部下载好',isinstance(n,int),n)
-    r=ay("""var A=new AudioContext();await A.resume();var a=CONTENT.books.flatMap(b=>b.units.flatMap(u=>u.words)).find(w=>w.en==='apple').a,b=await A.decodeAudioData(await(await fetch('audio/'+a+'.ogg')).arrayBuffer()),d=A.createMediaStreamDestination();
+    # 放一个真的按钮，点了才开始，和孩子点“开始读”一样
+    js("""window.RR=null;var k=document.createElement('button');k.id='tt';k.textContent='识别';k.style.cssText='position:fixed;left:30%;top:40%;width:40%;height:90px;z-index:99';document.body.appendChild(k);
+     k.onclick=async function(){try{k.textContent='1';var A=new AudioContext();await A.resume();k.textContent='2';var a=CONTENT.books.flatMap(b=>b.units.flatMap(u=>u.words)).find(w=>w.en==='apple').a,b=await A.decodeAudioData(await(await fetch('audio/'+a+'.ogg')).arrayBuffer()),d=A.createMediaStreamDestination();k.textContent='3';
      MediaDevices.prototype.getUserMedia=async function(){var s=A.createBufferSource();s.buffer=b;s.connect(d);s.start(A.currentTime+.7);return d.stream};
-     return await new Promise(function(r){Mic.warm(function(y){if(!y)return r('引擎没起来');var t=performance.now();Mic.listen({words:['apple'],max:7000},function(x){r(JSON.stringify({heard:x.heard,match:x.match,text:x.text,error:x.error,ms:Math.round(performance.now()-t),ac:A.state}))})})})""");t('识别 apple（用录音当麦克风）','"match":true' in str(r),r)
+     Mic.warm(function(y){k.textContent='4';if(!y){RR='引擎没起来';return}var t=performance.now();Mic.listen({words:['apple'],max:9000},function(x){RR=JSON.stringify({heard:x.heard,match:x.match,text:x.text,error:x.error,ms:Math.round(performance.now()-t),ac:A.state})})})}catch(e){RR='ERR '+e}}""")
+    click('#tt');until('RR',90);r=js("var x=RR||'没有结果，停在 '+document.querySelector('#tt').textContent;document.querySelector('#tt').remove();return x");t('识别 apple（用录音当麦克风）','"match":true' in str(r),r)
 part('第 1 段',p1)
 def p2():
     for _ in range(8):
@@ -96,6 +100,10 @@ def p3():
         js('appBack()');time.sleep(.5)
     click('#d5');time.sleep(5);cam('5-play');t('小游戏打开',js("var w=document.querySelector('.gf').contentWindow;return !!w.scene||w.eval('scene.id')==='hub'"));
     q=js("var w=document.querySelector('.gf').contentWindow;return w.eval('AC&&AC.state')+' '+w.eval('Math.round(1/dtA*1)||0')") if False else js("return document.querySelector('.gf').contentWindow.eval('String(AC&&AC.state)')");print('小游戏声音状态',q)
+    v=js("var w=document.querySelector('.gf').contentWindow;return [innerWidth,innerHeight]")
+    def tapxy(x,y):
+        rq('POST',s+'/actions',{'actions':[{'type':'pointer','id':'f','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':0,'x':int(x),'y':int(y)},{'type':'pointerDown','button':0},{'type':'pause','duration':60},{'type':'pointerUp','button':0},{'type':'pause','duration':60}]}]});rq('DELETE',s+'/actions');time.sleep(4)
+    tapxy(v[0]/2,v[1]*.9);t('小游戏点一下后有声音',js("return document.querySelector('.gf').contentWindow.eval('String(AC&&AC.state)')")=='running')
     js('document.querySelector(".gf").contentWindow.eval(\'start("momo")\')');time.sleep(3);cam('6-momo')
     js("appBack();appBack()");time.sleep(1);js('for(var i=0;i<5;i++)if(!document.querySelector(".home,.uh"))appBack()');time.sleep(2);js('if(!document.querySelector(".home,.uh"))appBack()');time.sleep(1)
 part('第 3 段',p3)
